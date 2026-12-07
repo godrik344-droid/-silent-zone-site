@@ -1,0 +1,432 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#eaf6ff">
+<meta name="description" content="Silent Zone - ESP32 based smart silent zone monitoring system.">
+<title>SILENT ZONE | ESP32 Smart Project</title>
+<style>
+:root{--blue:#4b91d1;--dark:#245d91;--mint:#dff8ed;--lav:#eee9ff;--bg:#f4f9ff;--text:#26364a;--muted:#64748b;--border:#dce8f3}
+*{margin:0;padding:0;box-sizing:border-box;scroll-behavior:smooth}
+body{font-family:Arial,Helvetica,sans-serif;background:var(--bg);color:var(--text);line-height:1.7}
+a{text-decoration:none;color:inherit}
+header{position:sticky;top:0;z-index:10;background:#ffffffed;border-bottom:1px solid var(--border)}
+nav{max-width:1120px;margin:auto;padding:14px 20px;display:flex;justify-content:space-between;align-items:center;gap:14px;flex-wrap:wrap}
+.logo{font-size:22px;font-weight:900;color:var(--dark);letter-spacing:1px}.logo span{color:#39a98a}
+.links{display:flex;gap:15px;flex-wrap:wrap}.links a{font-size:12px;font-weight:bold;color:var(--muted)}.links a:hover{color:var(--blue)}
+.hero{text-align:center;padding:82px 20px;background:radial-gradient(circle at 15% 20%,#d9f7ec,transparent 30%),radial-gradient(circle at 85% 20%,#e8e0ff,transparent 30%),linear-gradient(135deg,#edf7ff,#fff)}
+.tag{display:inline-block;background:var(--mint);color:#167c62;padding:7px 16px;border-radius:30px;font-size:12px;font-weight:bold}
+.hero h1{font-size:clamp(42px,9vw,75px);color:var(--dark);line-height:1.15;letter-spacing:3px;margin-top:15px}
+.hero h2{color:#39a98a;font-size:clamp(18px,4vw,25px);margin-top:12px}.hero p{max-width:700px;margin:18px auto;color:var(--muted)}
+.btn{display:inline-block;margin-top:15px;padding:12px 24px;background:var(--blue);color:white;border-radius:30px;font-weight:bold}
+.container{max-width:1100px;margin:auto;padding:58px 22px}.light{background:linear-gradient(135deg,#eaf7ff,#effcf6)}
+.heading{text-align:center;margin-bottom:30px}.heading small{color:#39a98a;font-weight:bold;letter-spacing:2px}.heading h2{font-size:30px;color:var(--dark);margin-top:5px}.heading p{font-size:14px;color:var(--muted)}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:18px}
+.card{background:white;border:1px solid var(--border);border-radius:17px;padding:22px;box-shadow:0 8px 25px #315f8c12}.card .icon{font-size:26px;margin-bottom:8px}.card h3{color:var(--dark);font-size:18px;margin-bottom:7px}.card p,.card li{font-size:14px;color:var(--muted)}.card ul{padding-left:18px}
+.info{background:white;border-left:5px solid #54b99c;padding:22px;border-radius:12px;margin-bottom:17px;box-shadow:0 8px 25px #315f8c12}.info h3{color:var(--dark);margin-bottom:7px}.info p{color:var(--muted);font-size:14px}
+table{width:100%;border-collapse:collapse;background:white;border-radius:12px;overflow:hidden;box-shadow:0 8px 25px #315f8c12;font-size:14px;margin-bottom:18px}
+th{background:#dff1ff;color:var(--dark)}th,td{padding:12px;text-align:left;border-bottom:1px solid var(--border)}
+.flow{display:grid;grid-template-columns:repeat(auto-fit,minmax(165px,1fr));gap:14px}.step{background:white;text-align:center;padding:19px;border-radius:15px;border:1px solid var(--border)}.step b{display:grid;place-items:center;background:var(--blue);color:white;width:35px;height:35px;border-radius:50%;margin:0 auto 10px}.step h3{font-size:16px;color:var(--dark)}.step p{font-size:13px;color:var(--muted);margin-top:6px}
+.codebox{background:#101b2b;color:#d5e8fa;padding:20px;border-radius:15px;margin-bottom:27px;overflow:hidden}.codehead{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:14px}.codehead h3{color:#9bd9ff}.copy{border:0;background:#4b91d1;color:white;padding:9px 14px;border-radius:7px;cursor:pointer;font-weight:bold}.copy:hover{background:#24669f}
+pre{overflow-x:auto;white-space:pre;font-family:Consolas,monospace;font-size:12px;line-height:1.6}pre code{font-family:inherit}
+.note{background:#fff8df;border:1px solid #f4df9b;color:#80621b;padding:14px;border-radius:10px;font-size:13px;margin-top:14px}
+.highlight{background:var(--lav);padding:27px;border-radius:17px;text-align:center}.highlight h3{color:var(--dark);font-size:23px}.highlight p{color:var(--muted);margin-top:8px}
+footer{background:#203b57;color:#e8f3ff;text-align:center;padding:35px 20px}footer p{font-size:13px;color:#c4d7e9;margin-top:8px}
+.top{position:fixed;right:17px;bottom:17px;background:var(--blue);color:white;width:42px;height:42px;border-radius:50%;display:grid;place-items:center;font-size:20px}
+@media(max-width:650px){nav{justify-content:center}.links{justify-content:center;gap:10px}.links a{font-size:11px}.container{padding:43px 15px}.heading h2{font-size:25px}table{font-size:12px}th,td{padding:8px 6px}pre{font-size:10px}}
+</style>
+</head>
+<body>
+<header><nav>
+<a class="logo" href="#home">SILENT <span>ZONE</span></a>
+<div class="links">
+<a href="#about">ABOUT</a><a href="#objectives">OBJECTIVES</a><a href="#components">COMPONENTS</a><a href="#working">WORKING</a><a href="#connections">PINS</a><a href="#code">SOURCE CODE</a>
+</div>
+</nav></header>
+
+<section class="hero" id="home">
+<span class="tag">ESP32 BASED SMART ELECTRONIC PROJECT</span>
+<h1>SILENT ZONE</h1><h2>Smart Silent Zone Monitoring System</h2>
+<p>An automatic silent-zone control system using two ESP32 boards, infrared sensors, Wi-Fi communication, LEDs, a servo motor and a buzzer.</p>
+<a href="#about" class="btn">EXPLORE PROJECT ↓</a>
+</section>
+
+<section class="container" id="about">
+<div class="heading"><small>INTRODUCTION</small><h2>About The Project</h2><p>Discover the idea behind Silent Zone</p></div>
+<div class="info"><h3>What is Silent Zone?</h3><p>Silent Zone is an ESP32-based electronic system that detects entry and exit using infrared sensors. It wirelessly communicates with another ESP32 board and changes the buzzer and LED status automatically.</p></div>
+<div class="info"><h3>Project Concept</h3><p>When a person enters the monitored area, the transmitter sends SILENT_ON to the receiver. The receiver switches OFF the buzzer and turns ON the red LED. When a person exits, it sends SILENT_OFF and the system returns to normal mode.</p></div>
+</section>
+
+<section class="light" id="objectives"><div class="container">
+<div class="heading"><small>OUR GOALS</small><h2>Project Objectives</h2></div>
+<div class="grid">
+<div class="card"><div class="icon">🎯</div><h3>Automatic Detection</h3><p>To detect entry and exit using infrared sensors.</p></div>
+<div class="card"><div class="icon">📡</div><h3>Wireless Communication</h3><p>To exchange control messages between two ESP32 boards through Wi-Fi and UDP.</p></div>
+<div class="card"><div class="icon">🔇</div><h3>Silent Mode</h3><p>To automatically switch OFF the buzzer when silent mode is activated.</p></div>
+<div class="card"><div class="icon">⚙️</div><h3>Automatic Control</h3><p>To control LEDs, a servo motor and the buzzer according to sensor detection.</p></div>
+</div></div></section>
+
+<section class="container" id="components">
+<div class="heading"><small>HARDWARE</small><h2>Components Required</h2><p>Main components used in the project</p></div>
+<div class="grid">
+<div class="card"><div class="icon">🔌</div><h3>ESP32 Transmitter</h3><p>Reads the IR sensors and sends wireless messages.</p></div>
+<div class="card"><div class="icon">📶</div><h3>ESP32 Receiver</h3><p>Receives messages and controls output devices.</p></div>
+<div class="card"><div class="icon">👁️</div><h3>Two IR Sensors</h3><p>Detect entry and exit events.</p></div>
+<div class="card"><div class="icon">💡</div><h3>LED Indicators</h3><p>Red and green LEDs show the operating mode.</p></div>
+<div class="card"><div class="icon">🔄</div><h3>Servo Motor</h3><p>Moves between programmed positions.</p></div>
+<div class="card"><div class="icon">🔊</div><h3>Buzzer</h3><p>Provides an audible indication in normal mode.</p></div>
+<div class="card"><div class="icon">🔧</div><h3>Transistor</h3><p>Works as an electronic switch for the buzzer circuit.</p></div>
+<div class="card"><div class="icon">🔋</div><h3>Power Supply</h3><p>Supplies suitable power to the boards and components.</p></div>
+<div class="card"><div class="icon">🧵</div><h3>Connecting Wires</h3><p>Connect the electronic components together.</p></div>
+</div></section>
+
+<section class="light"><div class="container">
+<div class="heading"><small>TECHNOLOGY</small><h2>Technology Used</h2></div>
+<div class="grid">
+<div class="card"><h3>ESP32 Microcontroller</h3><p>A microcontroller with built-in Wi-Fi used to process sensor signals and control outputs.</p></div>
+<div class="card"><h3>Infrared Detection</h3><p>IR sensors detect objects by sensing changes in reflected infrared light.</p></div>
+<div class="card"><h3>Wi-Fi Access Point</h3><p>The transmitter creates a Wi-Fi network named SilentZone.</p></div>
+<div class="card"><h3>UDP Communication</h3><p>UDP transfers short messages between the transmitter and receiver.</p></div>
+</div></div></section>
+
+<section class="container" id="working">
+<div class="heading"><small>SYSTEM OPERATION</small><h2>Working Principle</h2><p>How the Silent Zone system works</p></div>
+<div class="flow">
+<div class="step"><b>1</b><h3>Entry Detection</h3><p>The entry IR sensor detects a person entering the area.</p></div>
+<div class="step"><b>2</b><h3>Transmitter Action</h3><p>The transmitter turns ON the red LED and moves the servo to 90 degrees.</p></div>
+<div class="step"><b>3</b><h3>Wireless Message</h3><p>The transmitter sends SILENT_ON through UDP.</p></div>
+<div class="step"><b>4</b><h3>Silent Mode</h3><p>The receiver switches OFF the buzzer and turns ON the red LED.</p></div>
+<div class="step"><b>5</b><h3>Exit Detection</h3><p>The exit IR sensor detects a person leaving the area.</p></div>
+<div class="step"><b>6</b><h3>Normal Mode</h3><p>The system sends SILENT_OFF, turns ON the green LED and restores normal operation.</p></div>
+</div></section>
+
+<section class="light" id="connections"><div class="container">
+<div class="heading"><small>PIN CONFIGURATION</small><h2>ESP32 Pin Connections</h2><p>Pin assignments taken from the supplied programs</p></div>
+<h3 style="color:#245d91;margin:15px 0">Transmitter ESP32</h3>
+<table><tr><th>Component</th><th>ESP32 Pin</th></tr>
+<tr><td>Entry IR Sensor</td><td>GPIO 32</td></tr><tr><td>Exit IR Sensor</td><td>GPIO 33</td></tr>
+<tr><td>Red LED</td><td>GPIO 18</td></tr><tr><td>Green LED</td><td>GPIO 19</td></tr><tr><td>Servo Signal</td><td>GPIO 25</td></tr></table>
+<h3 style="color:#245d91;margin:25px 0 15px">Receiver ESP32</h3>
+<table><tr><th>Component</th><th>ESP32 Pin</th></tr>
+<tr><td>Transistor Base Control</td><td>GPIO 22</td></tr><tr><td>Red LED</td><td>GPIO 18</td></tr><tr><td>Green LED</td><td>GPIO 19</td></tr></table>
+<div class="note">Note: The transmitter and receiver are separate ESP32 boards. Their GPIO numbers are local to each board. Use suitable resistors for LEDs and a suitable driver circuit for the buzzer. Power the servo from an appropriate supply and connect grounds as required.</div>
+</div></section>
+
+<section class="container">
+<div class="heading"><small>WIRELESS NETWORK</small><h2>Wi-Fi & UDP Communication</h2></div>
+<div class="info"><h3>Network Configuration</h3><p><b>Wi-Fi SSID:</b> SilentZone<br><b>UDP Port:</b> 4210<br><b>Transmitter Mode:</b> Wi-Fi Access Point<br><b>Receiver Mode:</b> Wi-Fi Station</p></div>
+<div class="info"><h3>Messages</h3><p><b>SILENT_ON:</b> Activates silent mode. The receiver turns OFF the buzzer and turns ON the red LED.</p><p><b>SILENT_OFF:</b> Returns to normal mode. The receiver turns ON the buzzer and green LED.</p></div>
+</section>
+
+<section class="light" id="code"><div class="container">
+<div class="heading"><small>PROGRAMMING</small><h2>Complete ESP32 Source Code</h2><p>Original transmitter and receiver programs</p></div>
+
+<div class="codebox">
+<div class="codehead"><h3>01 — ESP32 TRANSMITTER CODE</h3><button class="copy" onclick="copyCode('transmitter',this)">Copy Code</button></div>
+<pre><code id="transmitter">#include &lt;WiFi.h&gt;
+#include &lt;WiFiUdp.h&gt;
+#include &lt;ESP32Servo.h&gt;
+
+// ---------- Wi-Fi ----------
+const char* ssid = "SilentZone";
+const char* password = "Silent123";
+
+IPAddress receiverIP(192, 168, 4, 2);
+const unsigned int UDP_PORT = 4210;
+
+// ---------- Pins ----------
+const int IR_ENTRY  = 32;
+const int IR_EXIT   = 33;
+
+const int RED_LED   = 18;
+const int GREEN_LED = 19;
+const int SERVO_PIN = 25;
+
+// ---------- Sensor ----------
+const int SENSOR_TRIGGER = LOW;
+
+// ---------- Objects ----------
+WiFiUDP udp;
+Servo gateServo;
+
+// ---------- State ----------
+bool inSilentZone = false;
+bool lastEntryState = HIGH;
+bool lastExitState = HIGH;
+
+unsigned long lastSendTime = 0;
+
+// ---------- Send state to receiver ----------
+void sendState() {
+  udp.beginPacket(receiverIP, UDP_PORT);
+
+  if (inSilentZone) {
+    udp.print("SILENT_ON");
+  } else {
+    udp.print("SILENT_OFF");
+  }
+
+  udp.endPacket();
+}
+
+// ---------- Update LEDs and servo ----------
+void updateOutputs() {
+  if (inSilentZone) {
+    digitalWrite(RED_LED, HIGH);
+    digitalWrite(GREEN_LED, LOW);
+
+    // Entry হলে servo 90 degree ঘুরবে
+    gateServo.write(90);
+  } else {
+    digitalWrite(RED_LED, LOW);
+    digitalWrite(GREEN_LED, HIGH);
+
+    // Exit হলে servo আগের অবস্থায় ফিরবে
+    gateServo.write(0);
+  }
+}
+
+// ---------- Setup ----------
+void setup() {
+  Serial.begin(115200);
+  delay(1000);
+
+  pinMode(IR_ENTRY, INPUT);
+  pinMode(IR_EXIT, INPUT);
+
+  pinMode(RED_LED, OUTPUT);
+  pinMode(GREEN_LED, OUTPUT);
+
+  digitalWrite(RED_LED, LOW);
+  digitalWrite(GREEN_LED, HIGH);
+
+  gateServo.setPeriodHertz(50);
+  gateServo.attach(SERVO_PIN, 500, 2400);
+  gateServo.write(0);
+
+  WiFi.mode(WIFI_AP);
+  WiFi.setSleep(false);
+
+  if (!WiFi.softAP(ssid, password)) {
+    Serial.println("Wi-Fi AP failed");
+    return;
+  }
+
+  Serial.println("Wi-Fi started");
+  Serial.println(WiFi.softAPIP());
+
+  udp.begin(UDP_PORT);
+
+  inSilentZone = false;
+  updateOutputs();
+  sendState();
+  lastSendTime = millis();
+
+  Serial.println("Transmitter ready");
+}
+
+// ---------- Main loop ----------
+void loop() {
+  if (WiFi.getMode() != WIFI_AP) {
+    return;
+  }
+
+  bool entryState = digitalRead(IR_ENTRY);
+  bool exitState = digitalRead(IR_EXIT);
+
+  // Entry sensor triggered
+  if (entryState == SENSOR_TRIGGER &&
+      lastEntryState != SENSOR_TRIGGER) {
+
+    inSilentZone = true;
+    updateOutputs();
+    sendState();
+    lastSendTime = millis();
+
+    Serial.println("SILENT_ON");
+  }
+
+  // Exit sensor triggered
+  if (exitState == SENSOR_TRIGGER &&
+      lastExitState != SENSOR_TRIGGER) {
+
+    inSilentZone = false;
+    updateOutputs();
+    sendState();
+    lastSendTime = millis();
+
+    Serial.println("SILENT_OFF");
+  }
+
+  lastEntryState = entryState;
+  lastExitState = exitState;
+
+  // Repeat current state for the existing receiver
+  if (millis() - lastSendTime &gt;= 1000) {
+    sendState();
+    lastSendTime = millis();
+  }
+
+  delay(20);
+}</code></pre>
+</div>
+
+<div class="codebox">
+<div class="codehead"><h3>02 — ESP32 RECEIVER CODE</h3><button class="copy" onclick="copyCode('receiver',this)">Copy Code</button></div>
+<pre><code id="receiver">#include &lt;WiFi.h&gt;
+#include &lt;WiFiUdp.h&gt;
+
+// Transmitter Wi-Fi name
+const char* ssid = "SilentZone";
+
+// UDP settings
+WiFiUDP udp;
+const unsigned int UDP_PORT = 4210;
+
+// Pins
+const int TRANSISTOR_BASE_PIN = 22;
+const int RED_LED_PIN = 18;
+const int GREEN_LED_PIN = 19;
+
+void setNormalMode() {
+  // Buzzer ON
+  digitalWrite(TRANSISTOR_BASE_PIN, HIGH);
+
+  // Green ON, Red OFF
+  digitalWrite(GREEN_LED_PIN, HIGH);
+  digitalWrite(RED_LED_PIN, LOW);
+
+  Serial.println("SILENT_OFF: Buzzer ON, Green LED ON");
+}
+
+void setSilentMode() {
+  // Buzzer OFF
+  digitalWrite(TRANSISTOR_BASE_PIN, LOW);
+
+  // Red ON, Green OFF
+  digitalWrite(RED_LED_PIN, HIGH);
+  digitalWrite(GREEN_LED_PIN, LOW);
+
+  Serial.println("SILENT_ON: Buzzer OFF, Red LED ON");
+}
+
+void setup() {
+  Serial.begin(115200);
+
+  pinMode(TRANSISTOR_BASE_PIN, OUTPUT);
+  pinMode(RED_LED_PIN, OUTPUT);
+  pinMode(GREEN_LED_PIN, OUTPUT);
+
+  // Initial state
+  setNormalMode();
+
+  WiFi.mode(WIFI_STA);
+  WiFi.begin(ssid);
+
+  Serial.println("Connecting to SilentZone...");
+
+  while (WiFi.status() != WL_CONNECTED) {
+    delay(500);
+    Serial.print(".");
+  }
+
+  Serial.println();
+  Serial.println("WiFi Connected!");
+  Serial.print("Receiver IP: ");
+  Serial.println(WiFi.localIP());
+
+  udp.begin(UDP_PORT);
+
+  Serial.println("UDP Receiver Ready");
+}
+
+void loop() {
+  int packetSize = udp.parsePacket();
+
+  if (packetSize &gt; 0) {
+    char incoming[100];
+
+    int len = udp.read(incoming, sizeof(incoming) - 1);
+
+    if (len &lt;= 0) {
+      return;
+    }
+
+    incoming[len] = '\0';
+
+    String message = String(incoming);
+    message.trim();
+
+    Serial.print("Received: ");
+    Serial.println(message);
+
+    if (message == "SILENT_ON") {
+      setSilentMode();
+    }
+    else if (message == "SILENT_OFF") {
+      setNormalMode();
+    }
+  }
+}</code></pre>
+</div>
+
+<div class="note">Programming note: The transmitter code uses the ESP32Servo library. Install this library in Arduino IDE before compiling the transmitter program. The receiver code uses the standard ESP32 Wi-Fi and UDP libraries.</div>
+</div></section>
+
+<section class="container">
+<div class="heading"><small>BENEFITS</small><h2>Advantages & Applications</h2></div>
+<div class="grid">
+<div class="card"><h3>Advantages</h3><ul><li>Automatic operation</li><li>Wireless communication</li><li>Fast response to sensor events</li><li>Separate transmitter and receiver units</li><li>Clear LED status indication</li></ul></div>
+<div class="card"><h3>Possible Applications</h3><ul><li>Libraries</li><li>Study rooms</li><li>School laboratories</li><li>Hospitals and quiet areas</li><li>Restricted-noise zones</li></ul></div>
+<div class="card"><h3>Future Improvements</h3><ul><li>Display for system status</li><li>Visitor counting</li><li>More monitoring zones</li><li>Mobile notification system</li><li>Improved sensor accuracy</li></ul></div>
+</div>
+</section>
+
+<section class="light"><div class="container">
+<div class="heading"><small>PROJECT SUMMARY</small><h2>Conclusion</h2></div>
+<div class="highlight">
+<h3>A Smarter Way to Maintain Silence</h3>
+<p>The Silent Zone project demonstrates how sensors, microcontrollers and wireless communication can work together to automate a quiet-zone indicator system. It combines hardware and programming to create a practical science project.</p>
+</div>
+</div></section>
+
+<footer>
+<h2>SILENT ZONE</h2>
+<p>ESP32 Based Smart Silent Zone Monitoring System</p>
+<p>Designed as an educational electronics project.</p>
+<p>© 2026 Silent Zone Project</p>
+</footer>
+
+<a class="top" href="#home" aria-label="Back to top">↑</a>
+
+<script>
+function copyCode(id,button){
+  const text=document.getElementById(id).innerText;
+  if(navigator.clipboard && window.isSecureContext){
+    navigator.clipboard.writeText(text).then(()=>{
+      const old=button.innerText;
+      button.innerText="Copied!";
+      setTimeout(()=>button.innerText=old,1500);
+    }).catch(()=>fallbackCopy(text,button));
+  }else{
+    fallbackCopy(text,button);
+  }
+}
+function fallbackCopy(text,button){
+  const area=document.createElement("textarea");
+  area.value=text;
+  document.body.appendChild(area);
+  area.select();
+  try{
+    document.execCommand("copy");
+    button.innerText="Copied!";
+    setTimeout(()=>button.innerText="Copy Code",1500);
+  }catch(e){
+    button.innerText="Select code manually";
+  }
+  area.remove();
+}
+</script>
+</body>
+</html>
